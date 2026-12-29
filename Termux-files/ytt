@@ -1,4 +1,6 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/usr/bin/env bash
+msg() { local e=""; [ "$1" = "-n" ] && { e=-n; shift; }; echo -e $e "\033[1;92m[+] $*\033[0m"; }
+q() { "$@" >>"$HOME/setup.log" 2>&1 || { msg "fail: $* (dekho ~/setup.log)"; return 1; }; }
 if [ $# -eq 0 ]; then
     echo "No arguments provided."
     echo "Run with ytt --help to view all available options."
@@ -8,10 +10,10 @@ mgg() {
 msg First install megadl
 printf "\033[0m apt install megatools\n\n"
 }
-if [ $1 == "v" ];then
+if [ "$1" == "v" ];then
 cd /sdcard
-yt-dlp -o "%(series)s/S0%(season_number)s - E%(episode_number)s - %(title)s.%(ext)s" $2
-elif [ $1 == "c" ];then
+yt-dlp -o "%(series)s/%(season_number)s - %(episode_number)s - %(title)s.%(ext)s" "$2"
+elif [ "$1" == "c" ];then
 echo
 echo
 printf "Your link : \033[0m$2"
@@ -22,38 +24,49 @@ printf "\n\033[1;91m Choose quality
 echo -e -n "\nchoose : "
 read c
 case $c in
-1)ytt 480p $2 ;;
-2)ytt 720p $2 ;;
-*)ytt c $2 ;;
+1)ytt 480p "$2" ;;
+2)ytt 720p "$2" ;;
+*)ytt c "$2" ;;
 esac
 
-elif [ $1 == "a" ];then
-yt-dlp -o "/sdcard/yt/%(title)s.%(ext)s" -x $2
-elif [ $1 == "id" ];then
-yt-dlp -o "/sdcard/yt/%(title)s.%(ext)s" https://youtu.be/$2
-elif [ $1 == "up" ];then
+elif [ "$1" == "a" ];then
+yt-dlp -o "/sdcard/yt/%(title)s.%(ext)s" -x "$2"
+elif [ "$1" == "id" ];then
+yt-dlp -o "/sdcard/yt/%(title)s.%(ext)s" https://youtu.be/"$2"
+elif [ "$1" == "up" ];then
 cd $PREFIX/bin
 msg updating
-wget -q -O ytt https://gist.githubusercontent.com/rooted-cyber/f4b28dacde6bc3bac07f1f29a3c394a7/raw/ytt
-msg updated now 7 oct 24
+if wget -q -O ytt.new https://gist.githubusercontent.com/rooted-cyber/f4b28dacde6bc3bac07f1f29a3c394a7/raw/ytt;then
+mv ytt.new ytt
+chmod 755 ytt
+msg updated
+else
+rm -f ytt.new
+msg download fail
+fi
 ytt --help
-elif [ $1 == "install" ] || [ "$1" == -i ];then
-command -v rm || ra
-apt install nodejs ffmpeg megatools megatools -y
-pip3 install -U yt-dlp
-pp i -U yt-dlp
-elif [ $1 == "480p" ];then
+elif [ "$1" == "install" ] || [ "$1" = i ] || [ "$1" = -i ];then
+command -v rm >/dev/null || ra
+msg installing
+if command -v ffmpeg >/dev/null && command -v megadl >/dev/null;then
+msg Already installed
+else
+q apt install nodejs ffmpeg megatools -y
+fi
+q pip3 install -U yt-dlp
+msg done
+elif [ "$1" == "480p" ];then
 cd /sdcard
-yt-dlp -S "+res:480,codec,br" -o "%(series)s/S0%(season_number)s - E%(episode_number)s - %(title)s.%(ext)s" $2
-elif [ $1 == "720p" ];then
+yt-dlp -S "+res:480,codec,br" -o "%(series)s/S0%(season_number)s - E%(episode_number)s - %(title)s.%(ext)s" "$2"
+elif [ "$1" == "720p" ];then
 cd /sdcard
-yt-dlp -S "res:720,fps" -o "%(series)s/S0%(season_number)s - E%(episode_number)s - %(title)s.%(ext)s" $2
-elif [ $1 == "mega" ] || [ "$1" == "-m" ];then
-command -V megadl || mgg
+yt-dlp -S "res:720,fps" -o "%(series)s/S0%(season_number)s - E%(episode_number)s - %(title)s.%(ext)s" "$2"
+elif [ "$1" == "mega" ] || [ "$1" == "-m" ];then
+command -v megadl >/dev/null || { mgg; exit 1; }
 mkdir /sdcard/Mega > /dev/null 2>&1 
 cd /sdcard/Mega
-megadl $2
-elif [ $1 == "--help" ];then
+megadl "$2"
+elif [ "$1" == "--help" ];then
 printf "\n ytt [commands] [anylink]
 Usage : ytt v [anylink]
 commands :

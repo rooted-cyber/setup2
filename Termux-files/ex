@@ -1,72 +1,63 @@
 #!/data/data/com.termux/files/usr/bin/bash
 
-fol() {
-cd /sdcard/deb
-}
-dell() {
-fol
-rm -rf extracted
-cd ~/deb
-rm -rf *deb extracted
-}
-cr() {
-mkdir ~/deb
-mkdir /sdcard/deb
-mkdir /sdcard/deb/start
-}
+msg() { echo -e "\033[1;92m$*\033[0m"; }
+
+SD=/sdcard/deb
+WORK=$HOME/deb
+shopt -s nullglob
+
 extt() {
-cd ~/deb
-fol
-cd start
-ls
-mv *deb ~/deb
-ls ~/deb
-msg now extracting your deb file
-cd ~/deb
-dpkg-deb -R *deb extracted
-mv extracted /sdcard/deb
-rm *deb
-msg 
-msg Extracted.
-}
-ctt() {
-fol
-mv extracted ~/deb
-cd ~/deb
-ls
-chmod 775 -R extracted
-msg Now creating
-dpkg-deb -b extracted rootedcyber.deb
-cp root* /sdcard/deb
-rm -rf extracted *deb
-msg
-msg now created
+    local f=$1 name
+    name=$(basename "$f" .deb)
+    if [ -e "$SD/$name" ]; then
+        msg "$SD/$name pehle se hai, use hatayein ya rename karein"
+        return
+    fi
+    msg "Extracting $name..."
+    rm -rf "${WORK:?}/$name"
+    if dpkg-deb -R "$f" "$WORK/$name" && cp -r "$WORK/$name" "$SD/"; then
+        msg "Extracted: $SD/$name"
+    else
+        msg "Extract fail hua"
+    fi
+    rm -rf "${WORK:?}/$name"
 }
 
-ban() {
-tof extract
-fol
-cr > /dev/null 2>&1
-cd start
-if [ -e *deb ];then
-msg 1.Extract deb file
-echo -e -n "\n\n\n\033[38;2;245;0;172m select : "
-read e
-case $e in
-1)extt ;;
-esac
-else
-msg no any deb file !!
-fi
-tof created
-fol
-if [ -e extracted ];then
-msg 1.create deb file
-echo -e -n "\n\n\n\033[38;2;245;0;172m select : "
-read ex
-case $ex in
-1)ctt ;;
-esac
-fi
+ctt() {
+    local d=${1%/} name
+    name=$(basename "$d")
+    msg "Creating $name.deb..."
+    rm -rf "${WORK:?}/$name"
+    cp -r "$d" "$WORK/$name" || return
+    # DEBIAN folder ki permissions
+    chmod 755 "$WORK/$name/DEBIAN"
+    chmod 644 "$WORK/$name/DEBIAN"/*
+    for s in preinst postinst prerm postrm config; do
+        [ -f "$WORK/$name/DEBIAN/$s" ] && chmod 755 "$WORK/$name/DEBIAN/$s"
+    done
+    if dpkg-deb -b "$WORK/$name" "$SD/${name}-rootedcyber.deb"; then
+        msg "Created: $SD/${name}-rootedcyber.deb"
+    else
+        msg "Build fail hua"
+    fi
+    rm -rf "${WORK:?}/$name"
 }
-ban
+
+mkdir -p "$WORK" "$SD/start" || { msg "Pehle termux-setup-storage chalayein"; exit 1; }
+
+debs=("$SD"/start/*.deb)
+dirs=()
+for d in "$SD"/*/; do
+    [ -d "${d}DEBIAN" ] && dirs+=("$d")
+done
+
+msg "1. Extract deb file"
+msg "2. Create deb file"
+read -rp "Select: " opt
+case $opt in
+    1) [ ${#debs[@]} -eq 0 ] && { msg "$SD/start mein koi deb nahi"; exit 1; }
+       select f in "${debs[@]}"; do [ -n "$f" ] && extt "$f"; break; done ;;
+    2) [ ${#dirs[@]} -eq 0 ] && { msg "Koi extracted folder nahi"; exit 1; }
+       select d in "${dirs[@]}"; do [ -n "$d" ] && ctt "$d"; break; done ;;
+    *) msg "Galat option" ;;
+esac

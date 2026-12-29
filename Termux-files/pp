@@ -1,34 +1,29 @@
 #!/usr/bin/env bash
-mdg() {
-cd ~/bin
-}
+msg() { local e=""; [ "$1" = "-n" ] && { e=-n; shift; }; echo -e $e "\033[1;92m[+] $*\033[0m"; }
 if [ $# -eq 0 ]; then
-    msg pp i - install pip package
-    msg pp u - uninstall pip package
-    msg pp s - show pip package
-    msg pp f - list of pip package
-    msg pp up - update pip
+    msg "pp i - install pip package"
+    msg "pp u - uninstall pip package"
+    msg "pp s - show pip package"
+    msg "pp f - list of pip package"
+    msg "pp d - download pip package"
+    msg "pp up - update pp"
     exit 1
 fi
-if [ $1 == "i" ];then
-mdg
-bash py.sh install "$@" >&2
-elif [ $1 == "u" ];then
-mdg
-bash py.sh uninstall "$@" >&2 -y
-elif [ $1 == "s" ];then
-mdg
-bash py.sh show $2
-elif [ $1 == "f" ];then
-mdg
-bash py.sh freez
-elif [ "$1" == "up" ];then
-msg updating your pip
-command -v rm || ra
-rm -rf bin*
-wget https://github.com/rooted-cyber/pip/raw/refs/heads/main/bin.zip
-unzip bin.zip
-elif [ "$1" ]; then
-mdg
-bash py.sh "$@"
-fi
+py() { cd ~/bin || { msg "~/bin nahi mila, pehle: pp up"; exit 1; }; bash py.sh "$@"; }
+cmd=$1; shift
+case $cmd in
+    i) py install "$@" ;;
+    u) py uninstall -y "$@" ;;
+    s) py show "$@" ;;
+    f) py freeze ;;
+    d) py download "$@" ;;
+    up)
+        msg "updating pp"
+        command -v rm >/dev/null || ra
+        cd ~ || exit 1
+        wget -q -O bin.zip.new https://github.com/rooted-cyber/pip/raw/refs/heads/main/bin.zip || { msg "download fail"; rm -f bin.zip.new; exit 1; }
+        mv bin.zip.new bin.zip
+        unzip -oq bin.zip && msg "updated"
+        ;;
+    *) py "$cmd" "$@" ;;
+esac

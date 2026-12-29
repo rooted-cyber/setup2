@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+msg() { local e=""; [ "$1" = "-n" ] && { e=-n; shift; }; echo -e $e "\033[1;92m[+] $*\033[0m"; }
+q() { "$@" >>"$HOME/setup.log" 2>&1 || { msg "fail: $* (dekho ~/setup.log)"; return 1; }; }
 ban() {
 clear
 echo -e "\033[1;91m
@@ -12,61 +15,54 @@ echo -e "\033[1;91m
 }
 ab() {
 cd ~
-if [ -e .Rootedcyber ];then
+if [ -e .Rootedcyber ] && [ -f .zshrc ];then
 msg already installed theme
-msg
 exit
 fi
 }
 ptt() {
 ab
 msg cloning powerlevel10k
-git clone https://github.com/romkatv/powerlevel10k
-mkdir .Rootedcyber
+q git clone https://github.com/romkatv/powerlevel10k
+mkdir -p .Rootedcyber
 cd .Rootedcyber
 msg cloning zsh-autosuggestions
-msg
-git clone https://github.com/zsh-users/zsh-autosuggestions
+q git clone https://github.com/zsh-users/zsh-autosuggestions
 msg cloning zsh-syntax-highlighting
-msg
-git clone https://github.com/zsh-users/zsh-syntax-highlighting
+q git clone https://github.com/zsh-users/zsh-syntax-highlighting
 #cp -rf * ~
 msg cloning oh-my-zsh
-msg
-git clone https://github.com/ohmyzsh/ohmyzsh ~/.oh-my-zsh
+q git clone https://github.com/ohmyzsh/ohmyzsh ~/.oh-my-zsh
 cd ~
 msg clonning zsh files + add theme
-msg
-git clone https://github.com/rooted-cyber/zsh
+q git clone https://github.com/rooted-cyber/zsh
 msg Installing zsh
-apt install zsh -y
-cd zsh
+q apt install zsh git wget -y
+cd zsh || return
+[ -f ~/.zshrc ] && cp ~/.zshrc ~/.zshrc.bak
 cp -rf .zshrc shor* .p10k.zsh .term* ~
 chsh -s zsh
 }
 ins() {
 ab
-mkdir .Rootedcyber
+mkdir -p .Rootedcyber
 cd .Rootedcyber
 msg cloning zsh-autosuggestions
-msg
-git clone https://github.com/zsh-users/zsh-autosuggestions
+q git clone https://github.com/zsh-users/zsh-autosuggestions
 msg cloning zsh-syntax-highlighting
-msg
-git clone https://github.com/zsh-users/zsh-syntax-highlighting
+q git clone https://github.com/zsh-users/zsh-syntax-highlighting
 #cp -rf * ~
 msg cloning oh-my-zsh
-msg
-git clone https://github.com/ohmyzsh/ohmyzsh ~/.oh-my-zsh
+q git clone https://github.com/ohmyzsh/ohmyzsh ~/.oh-my-zsh
 cd ~
 msg clonning zsh files + add theme
-msg
-git clone https://github.com/rooted-cyber/zsh
+q git clone https://github.com/rooted-cyber/zsh
 msg Installing zsh
-apt install zsh -y
-cd zsh
-cp -rf . shor* ab .term* ~
-wget -O ~/.zshrc https://raw.githubusercontent.com/rooted-cyber/zsh/refs/heads/main/.zshrc2
+q apt install zsh git wget -y
+cd zsh || return
+[ -f ~/.zshrc ] && cp ~/.zshrc ~/.zshrc.bak
+find . -mindepth 1 -maxdepth 1 ! -name .git -exec cp -rf {} ~ \;
+q wget -O ~/.zshrc.new https://raw.githubusercontent.com/rooted-cyber/zsh/refs/heads/main/.zshrc2 && mv ~/.zshrc.new ~/.zshrc
 chsh -s zsh
 }
 nth() {
@@ -96,12 +92,4 @@ case $a in
 2)pth ;;
 esac
 }
-if command -v msg;then
 menu
-else
-msg -n "Setup (y) "
-read l
-case $l in
-y|Y)bash -c "$(curl -fsSl https://gist.githubusercontent.com/rooted-cyber/ce6248bd681844d35a12bd210989eb89/raw/install)" ;;
-esac
-fi

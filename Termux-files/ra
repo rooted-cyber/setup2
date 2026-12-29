@@ -1,34 +1,14 @@
-
-msg() {
-printf "$1 $2 $3"
-}
-ter() {
-cd $PREFIX/bin
-if [ -e rm ];then
-msg removing rm
-mv rm aa
+#!/usr/bin/env bash
+msg() { local e=""; [ "$1" = "-n" ] && { e=-n; shift; }; echo -e $e "\033[1;92m[+] $*\033[0m"; }
+# toggle: rm hai to chhupao, chhupa hai to wapas lao
+if [ -n "$PREFIX" ]; then dir=$PREFIX/bin; hid=aa; else dir=/bin; hid=am; fi
+cd "$dir" || exit 1
+if [ -e rm ]; then
+    msg "removing rm"
+    mv rm "$hid"
+elif [ -e "$hid" ]; then
+    msg "adding rm"
+    mv "$hid" rm
 else
-msg adding rm
-mv aa rm
+    msg "rm aur $hid dono nahi mile"
 fi
-}
-os() {
-cd /bin
-if [ -e rm ];then
-msg removing rm
-mv rm am
-else
-msg adding rm
-mv am rm
-fi
-}
-ins() {
-cd /bin
-if [ -e apt ];then
-echo
-os
-else
-ter
-fi
-}
-ins
