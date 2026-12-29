@@ -34,15 +34,10 @@ ff() {
 }
 
 ch() {
-    cd ~/.abc || return
-    if [ -n "$PREFIX" ]; then
-        msg "Termux found"
-        run "copying config" cp .termux* ~/termux
-        run "installing deb" dpkg --force-confold -i Termux.deb
-    else
-        msg "Ubuntu found"
-        run "installing deb" dpkg --force-confold -i Termux-ubuntu.deb
-    fi
+    cd ~/.abc
+    msg "Termux found"
+        run "copying config" cp .termux* ~/.termux
+        run "installing deb" dpkg --force-confold -i rootedcybr.deb
 }
 
 gc() {
